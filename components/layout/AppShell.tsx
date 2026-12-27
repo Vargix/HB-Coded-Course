@@ -1,0 +1,56 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { useI18n } from "@/lib/i18n";
+import { SessionContext, useSessionUser } from "@/lib/session";
+import { signOut, useDb } from "@/lib/store";
+import { LanguageToggle } from "./LanguageToggle";
+import { NavTabs } from "./NavTabs";
+import { ThemeToggle } from "./ThemeToggle";
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { t, tx } = useI18n();
+  const router = useRouter();
+  const db = useDb();
+  const me = useSessionUser();
+
+  useEffect(() => {
+    if (!me) router.replace("/");
+  }, [me, router]);
+
+  const session = useMemo(() => (me && db ? { me, db } : null), [me, db]);
+  if (!session || !me) return <p className="p-8 text-center text-muted">{t("loading")}</p>;
+
+  return (
+    <SessionContext value={session}>
+      <a href="#content" className="sr-only z-50 rounded bg-surface p-3 focus:not-sr-only focus:absolute">
+        {t("skipToContent")}
+      </a>
+      <header className="border-b border-line bg-surface">
+        <div className="mx-auto max-w-6xl px-4 md:px-6">
+          <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 py-1">
+            <p className="text-lg font-semibold">{t("appName")}</p>
+            <div className="flex grow items-center justify-end gap-1">
+              <p className="me-auto min-w-0 text-sm sm:me-3 sm:ms-auto sm:text-end">
+                <span className="block font-medium">{tx(me.name)}</span>
+                <span className="block text-muted">{t(`type_${me.type}`)}</span>
+              </p>
+              <LanguageToggle />
+              <ThemeToggle />
+              <Button variant="quiet" className="w-11 px-0!" aria-label={t("signOut")} title={t("signOut")} onClick={signOut}>
+                <Icon name="signOut" className="size-5 rtl:-scale-x-100" />
+              </Button>
+            </div>
+          </div>
+          <NavTabs type={me.type} />
+        </div>
+      </header>
+      <main id="content" className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 md:px-6 md:py-8">
+        {children}
+      </main>
+    </SessionContext>
+  );
+}
