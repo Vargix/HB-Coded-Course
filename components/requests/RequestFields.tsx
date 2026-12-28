@@ -5,6 +5,7 @@ import { SelectField, TextArea, TextField } from "@/components/ui/Field";
 import { useI18n } from "@/lib/i18n";
 import { emptyLink, MAX_LINKS, visibleLinks, type InputErrors, type RequestInput } from "@/lib/request-input";
 import { AttachmentsField } from "./Attachments";
+import { PrayerTimesCard } from "./PrayerTimesCard";
 
 type Props = {
   input: RequestInput;
@@ -26,6 +27,8 @@ export function RequestFields({ input, setInput, errors, serial, date, email, re
       links[index] = { ...links[index], ...patch };
       return { ...prev, links };
     });
+
+  const temporary = input.linkType === "temporary";
 
   return (
     <div className="flex flex-col gap-6">
@@ -62,31 +65,38 @@ export function RequestFields({ input, setInput, errors, serial, date, email, re
         ))}
       </div>
 
-      <div className="grid items-start gap-4 sm:grid-cols-3">
-        <SelectField
-          label={t("linkType")}
-          value={input.linkType}
-          options={[
-            { value: "permanent", label: t("permanent") },
-            { value: "temporary", label: t("temporary") },
-          ]}
-          onChange={(e) => set({ linkType: e.target.value as RequestInput["linkType"] })}
-        />
-        {input.linkType === "temporary" && (
-          <>
-            <TextField label={t("startDate")} type="date" value={input.startDate} error={errors.startDate} onChange={(e) => set({ startDate: e.target.value })} />
-            <TextField label={t("endDate")} type="date" min={input.startDate || undefined} value={input.endDate} error={errors.endDate} onChange={(e) => set({ endDate: e.target.value })} />
-          </>
-        )}
+      {/* The card sits beside the dates on wide screens and right under them on narrow ones. */}
+      <div className={`grid gap-6 ${temporary ? "lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]" : ""}`}>
+        <div className="grid items-start gap-4 sm:grid-cols-3">
+          <SelectField
+            label={t("linkType")}
+            value={input.linkType}
+            options={[
+              { value: "permanent", label: t("permanent") },
+              { value: "temporary", label: t("temporary") },
+            ]}
+            onChange={(e) => set({ linkType: e.target.value as RequestInput["linkType"] })}
+          />
+          {temporary && (
+            <>
+              <TextField label={t("startDate")} type="date" value={input.startDate} error={errors.startDate} onChange={(e) => set({ startDate: e.target.value })} />
+              <TextField label={t("endDate")} type="date" min={input.startDate || undefined} value={input.endDate} error={errors.endDate} onChange={(e) => set({ endDate: e.target.value })} />
+            </>
+          )}
+        </div>
+
+        {temporary && <PrayerTimesCard startDate={input.startDate} endDate={input.endDate} className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" />}
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <TextArea label={t("justification")} value={input.justification} error={errors.justification} onChange={(e) => set({ justification: e.target.value })} />
+
+          <AttachmentsField
+            files={input.attachments}
+            onAdd={(files) => setInput((prev) => ({ ...prev, attachments: [...prev.attachments, ...files] }))}
+            onRemove={reviewing ? undefined : (file) => setInput((prev) => ({ ...prev, attachments: prev.attachments.filter((f) => f.id !== file.id) }))}
+          />
+        </div>
       </div>
-
-      <TextArea label={t("justification")} value={input.justification} error={errors.justification} onChange={(e) => set({ justification: e.target.value })} />
-
-      <AttachmentsField
-        files={input.attachments}
-        onAdd={(files) => setInput((prev) => ({ ...prev, attachments: [...prev.attachments, ...files] }))}
-        onRemove={reviewing ? undefined : (file) => setInput((prev) => ({ ...prev, attachments: prev.attachments.filter((f) => f.id !== file.id) }))}
-      />
     </div>
   );
 }
