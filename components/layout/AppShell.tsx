@@ -4,25 +4,28 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { signOut } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { SessionContext, useSessionUser } from "@/lib/session";
-import { signOut, useDb } from "@/lib/store";
+import { useRemote } from "@/lib/remote";
+import { SessionContext } from "@/lib/session";
+import { ConnectionState } from "./ConnectionState";
 import { LanguageToggle } from "./LanguageToggle";
 import { NavTabs } from "./NavTabs";
+import { TestSwitch } from "./TestSwitch";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t, tx } = useI18n();
   const router = useRouter();
-  const db = useDb();
-  const me = useSessionUser();
+  const { status, data: db } = useRemote();
+  const me = db?.users.find((u) => u.id === db.meId);
 
   useEffect(() => {
-    if (!me) router.replace("/");
-  }, [me, router]);
+    if (status === "signedOut" || status === "noAccess") router.replace("/");
+  }, [status, router]);
 
   const session = useMemo(() => (me && db ? { me, db } : null), [me, db]);
-  if (!session || !me) return <p className="p-8 text-center text-muted">{t("loading")}</p>;
+  if (!session || !me) return <ConnectionState failed={status === "failed"} />;
 
   return (
     <SessionContext value={session}>
@@ -48,6 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NavTabs type={me.type} />
         </div>
       </header>
+      <TestSwitch />
       <main id="content" className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 md:px-6 md:py-8">
         {children}
       </main>

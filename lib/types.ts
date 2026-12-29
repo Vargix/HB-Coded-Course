@@ -27,7 +27,13 @@ export type Status =
   | "returned";
 
 export type LinkRow = { source: LText; destination: LText; bandwidth: string };
-export type Attachment = { id: string; name: string; size: number };
+export type Attachment = {
+  id: string;
+  name: string;
+  size: number;
+  /** Where the file is kept in storage. */
+  path: string;
+};
 
 export type ActivityAction =
   | "submitted"
@@ -67,3 +73,12 @@ export type FoRequest = {
 };
 
 export type Db = { users: User[]; requests: FoRequest[] };
+
+/** What the database sends to the signed-in person. */
+export type AppData = Db & {
+  meId: string;
+  nextSerial: string;
+  /** Only for testers: the made-up people they can act as. */
+  testUsers?: Pick<User, "id" | "name" | "type">[];
+  actingAs?: string;
+};

@@ -10,11 +10,13 @@ import { runAction } from "@/lib/actions";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
 import { notify } from "@/lib/store";
+import { useBusy } from "@/lib/useBusy";
 import type { FoRequest } from "@/lib/types";
 
 function AssignControl({ request }: { request: FoRequest }) {
   const { t, tx } = useI18n();
-  const { me, db } = useApp();
+  const { db } = useApp();
+  const { busy, run } = useBusy();
   const engineers = db.users.filter((u) => u.type === "fo_engineer" && u.active);
   // A request that comes round again suggests the engineer it had before.
   const [engineerId, setEngineerId] = useState(engineers.some((u) => u.id === request.engineerId) ? request.engineerId! : "");
@@ -23,8 +25,10 @@ function AssignControl({ request }: { request: FoRequest }) {
   const assign = () => {
     const engineer = engineers.find((u) => u.id === engineerId);
     if (!engineer) return setMissing(true);
-    const ok = runAction(request.id, { type: "assign", engineerId }, me);
-    notify(ok ? t("assignedDone", { id: request.id, name: tx(engineer.name) }) : t("notAllowedNow"));
+    void run(async () => {
+      const problem = await runAction(request.id, { type: "assign", engineerId });
+      notify(t(problem ?? "assignedDone", { id: request.id, name: tx(engineer.name) }));
+    });
   };
 
   return (
@@ -42,7 +46,7 @@ function AssignControl({ request }: { request: FoRequest }) {
           }}
           options={[{ value: "", label: t("selectEngineer") }, ...engineers.map((u) => ({ value: u.id, label: tx(u.name) }))]}
         />
-        <Button variant="primary" onClick={assign}>
+        <Button variant="primary" disabled={busy} onClick={assign}>
           {t("assign")}
         </Button>
       </div>

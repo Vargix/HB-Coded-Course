@@ -5,11 +5,13 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
-import { nextSerial, saveRequest } from "@/lib/actions";
+import { saveRequest } from "@/lib/actions";
+import { isUploading } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import { newInput, toInput, validateRequest, type InputErrors } from "@/lib/request-input";
 import { useApp } from "@/lib/session";
 import { notify } from "@/lib/store";
+import { useBusy } from "@/lib/useBusy";
 import type { FoRequest } from "@/lib/types";
 import { RejectionReason } from "./RejectionReason";
 import { RequestFields } from "./RequestFields";
@@ -25,15 +27,19 @@ export function RequestForm({ request }: { request?: FoRequest }) {
   const [errors, setErrors] = useState<InputErrors>({});
   const [attempt, setAttempt] = useState(0);
   const form = useErrorFocus(attempt);
+  const { busy, run } = useBusy();
   const returned = request?.status === "returned";
 
   const save = (submit: boolean) => {
     const found = submit ? validateRequest(input) : {};
     setErrors(found);
     if (Object.keys(found).length) return setAttempt((n) => n + 1);
-    const id = saveRequest(input, me, { id: request?.id, date, submit });
-    notify(id ? t(submit ? "requestSubmitted" : "draftSaved", { id }) : t("notAllowedNow"));
-    router.push("/dashboard");
+    if (isUploading()) return notify(t("waitForFiles"));
+    void run(async () => {
+      const { id = "", problem } = await saveRequest(input, me, request, submit);
+      notify(t(problem ?? (submit ? "requestSubmitted" : "draftSaved"), { id }));
+      if (problem !== "saveFailed") router.push("/dashboard");
+    });
   };
 
   return (
@@ -49,14 +55,14 @@ export function RequestForm({ request }: { request?: FoRequest }) {
       {request && <RejectionReason request={request} />}
       {Object.keys(errors).length > 0 && <Alert>{t("fixErrors")}</Alert>}
       <Panel>
-        <RequestFields input={input} setInput={setInput} errors={errors} serial={request?.id ?? nextSerial(db)} date={date} email={request?.requesterEmail ?? me.email} />
+        <RequestFields input={input} setInput={setInput} errors={errors} serial={request?.id ?? db.nextSerial} date={date} email={request?.requesterEmail ?? me.email} />
       </Panel>
       <div className="flex flex-wrap gap-2 sm:justify-end">
         <ButtonLink href="/dashboard" className="sm:me-auto">
           {t("cancel")}
         </ButtonLink>
-        <Button onClick={() => save(false)}>{t(returned ? "saveChanges" : "saveDraft")}</Button>
-        <Button type="submit" variant="primary">
+        <Button disabled={busy} onClick={() => save(false)}>{t(returned ? "saveChanges" : "saveDraft")}</Button>
+        <Button type="submit" variant="primary" disabled={busy}>
           {t(returned ? "submitAgain" : "submitRequest")}
         </Button>
       </div>

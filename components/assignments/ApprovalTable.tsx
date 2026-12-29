@@ -11,9 +11,10 @@ import { runAction } from "@/lib/actions";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
 import { notify } from "@/lib/store";
+import { useBusy } from "@/lib/useBusy";
 import type { FoRequest } from "@/lib/types";
 
-function RejectDialog({ request, onReject, onClose }: { request: FoRequest; onReject: (comment: string) => void; onClose: () => void }) {
+function RejectDialog({ request, busy, onReject, onClose }: { request: FoRequest; busy: boolean; onReject: (comment: string) => void; onClose: () => void }) {
   const { t } = useI18n();
   const [comment, setComment] = useState("");
   const [missing, setMissing] = useState(false);
@@ -22,7 +23,7 @@ function RejectDialog({ request, onReject, onClose }: { request: FoRequest; onRe
       <TextArea label={t("rejectedBecause")} value={comment} error={missing ? "errComment" : undefined} onChange={(e) => setComment(e.target.value)} />
       <div className="flex justify-end gap-2">
         <Button onClick={onClose}>{t("cancel")}</Button>
-        <Button variant="bad" onClick={() => (comment.trim() ? onReject(comment.trim()) : setMissing(true))}>
+        <Button variant="bad" disabled={busy} onClick={() => (comment.trim() ? onReject(comment.trim()) : setMissing(true))}>
           {t("reject")}
         </Button>
       </div>
@@ -32,17 +33,20 @@ function RejectDialog({ request, onReject, onClose }: { request: FoRequest; onRe
 
 export function ApprovalTable() {
   const { t, tx } = useI18n();
-  const { me, db } = useApp();
+  const { db } = useApp();
+  const { busy, run } = useBusy();
   const [open, setOpen] = useState<{ id: string; mode: "view" | "reject" } | null>(null);
   const rows = db.requests.filter((r) => r.status === "fo_approval");
   const current = rows.find((r) => r.id === open?.id);
   const close = () => setOpen(null);
 
-  const decide = (id: string, reason?: string) => {
-    const ok = runAction(id, reason ? { type: "reject", comment: reason } : { type: "approve" }, me);
-    close();
-    notify(t(!ok ? "notAllowedNow" : reason ? "rejectedDone" : "approvedDone", { id }));
-  };
+  const decide = (id: string, reason?: string) =>
+    run(async () => {
+      const problem = await runAction(id, reason ? { type: "reject", comment: reason } : { type: "approve" });
+      // Keep the written reason when it could not be saved.
+      if (problem !== "saveFailed") close();
+      notify(t(problem ?? (reason ? "rejectedDone" : "approvedDone"), { id }));
+    });
 
   return (
     <Panel title={t("waitingApproval")} flush>
@@ -77,7 +81,7 @@ export function ApprovalTable() {
                 label: t("decision"),
                 cell: (r) => (
                   <div className="flex flex-wrap gap-2">
-                    <Button small variant="ok" onClick={() => decide(r.id)}>
+                    <Button small variant="ok" disabled={busy} onClick={() => decide(r.id)}>
                       {t("approve")}
                     </Button>
                     <Button small variant="bad" onClick={() => setOpen({ id: r.id, mode: "reject" })}>
@@ -101,7 +105,7 @@ export function ApprovalTable() {
           </div>
         </Dialog>
       )}
-      {current && open?.mode === "reject" && <RejectDialog request={current} onClose={close} onReject={(reason) => decide(current.id, reason)} />}
+      {current && open?.mode === "reject" && <RejectDialog request={current} busy={busy} onClose={close} onReject={(reason) => decide(current.id, reason)} />}
     </Panel>
   );
 }

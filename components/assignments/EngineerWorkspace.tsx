@@ -13,18 +13,21 @@ import { useApp } from "@/lib/session";
 import { notify } from "@/lib/store";
 import { keepText } from "@/lib/text";
 import type { FoRequest } from "@/lib/types";
+import { useBusy } from "@/lib/useBusy";
 import { awaitsAction } from "@/lib/workflow";
 
 function AssessmentForm({ request }: { request: FoRequest }) {
   const { t, tx } = useI18n();
-  const { me } = useApp();
+  const { busy, run } = useBusy();
   const [text, setText] = useState(tx(request.assessment));
   const [missing, setMissing] = useState(false);
 
   const decide = (type: "approve" | "reject") => {
     if (!text.trim()) return setMissing(true);
-    const ok = runAction(request.id, { type, comment: keepText(request.assessment, text) }, me);
-    notify(t(!ok ? "notAllowedNow" : type === "approve" ? "approvedDone" : "rejectedDone", { id: request.id }));
+    void run(async () => {
+      const problem = await runAction(request.id, { type, comment: keepText(request.assessment, text) });
+      notify(t(problem ?? (type === "approve" ? "approvedDone" : "rejectedDone"), { id: request.id }));
+    });
   };
 
   return (
@@ -33,10 +36,10 @@ function AssessmentForm({ request }: { request: FoRequest }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-prose text-sm text-muted">{t("assessHelp")}</p>
         <div className="ms-auto flex gap-2">
-          <Button variant="bad" onClick={() => decide("reject")}>
+          <Button variant="bad" disabled={busy} onClick={() => decide("reject")}>
             {t("reject")}
           </Button>
-          <Button variant="ok" onClick={() => decide("approve")}>
+          <Button variant="ok" disabled={busy} onClick={() => decide("approve")}>
             {t("approve")}
           </Button>
         </div>
@@ -47,17 +50,20 @@ function AssessmentForm({ request }: { request: FoRequest }) {
 
 function CloseForm({ request }: { request: FoRequest }) {
   const { t } = useI18n();
-  const { me } = useApp();
+  const { busy, run } = useBusy();
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-muted">{t("executeHelp")}</p>
       <Button
         variant="primary"
         className="ms-auto"
-        onClick={() => {
-          const ok = runAction(request.id, { type: "close" }, me);
-          notify(t(ok ? "closedDone" : "notAllowedNow", { id: request.id }));
-        }}
+        disabled={busy}
+        onClick={() =>
+          run(async () => {
+            const problem = await runAction(request.id, { type: "close" });
+            notify(t(problem ?? "closedDone", { id: request.id }));
+          })
+        }
       >
         {t("closeRequest")}
       </Button>

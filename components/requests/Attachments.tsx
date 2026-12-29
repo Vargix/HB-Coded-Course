@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { downloadFile, MAX_FILE_MB, storeFile } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import { notify } from "@/lib/store";
+import { useBusy } from "@/lib/useBusy";
 import type { Attachment } from "@/lib/types";
 
 const readableSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
@@ -43,6 +44,7 @@ export function AttachmentsField({ files, onAdd, onRemove }: FieldProps) {
   const { t } = useI18n();
   const picker = useRef<HTMLInputElement>(null);
   const [problems, setProblems] = useState<string[]>([]);
+  const { busy, run } = useBusy();
 
   const add = async (list: FileList | null) => {
     const added: Attachment[] = [];
@@ -68,11 +70,11 @@ export function AttachmentsField({ files, onAdd, onRemove }: FieldProps) {
       <h3 className="text-sm font-medium">{t("attachments")}</h3>
       {files.length > 0 && <AttachmentList files={files} onRemove={onRemove} />}
       <div className="flex flex-wrap items-center gap-3 rounded-md border border-dashed border-field p-3">
-        <Button small onClick={() => picker.current?.click()}>
-          {t("addFiles")}
+        <Button small disabled={busy} onClick={() => picker.current?.click()}>
+          {t(busy ? "uploading" : "addFiles")}
         </Button>
         <p className="text-sm text-muted">{t("fileHint", { n: MAX_FILE_MB })}</p>
-        <input ref={picker} type="file" multiple hidden onChange={(e) => add(e.target.files)} />
+        <input ref={picker} type="file" multiple hidden onChange={(e) => run(() => add(e.target.files))} />
       </div>
       <div role="alert" className="text-sm text-bad">
         {problems.map((p) => (

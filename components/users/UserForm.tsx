@@ -9,17 +9,18 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { SelectField, TextField } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { saveUser, type UserErrors } from "@/lib/actions";
-import { newId } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
 import { notify } from "@/lib/store";
+import { useBusy } from "@/lib/useBusy";
 import { keepText } from "@/lib/text";
 import type { User, UserType } from "@/lib/types";
 import { userTypes } from "./userTypes";
 
 function Form({ user }: { user?: User }) {
   const { t, tx } = useI18n();
-  const { me, db } = useApp();
+  const { db } = useApp();
+  const { busy, run } = useBusy();
   const router = useRouter();
   const [name, setName] = useState(tx(user?.name));
   const [email, setEmail] = useState(user?.email ?? "");
@@ -31,16 +32,22 @@ function Form({ user }: { user?: User }) {
   const form = useErrorFocus(attempt);
   const supervisors = db.users.filter((u) => u.type === "supervisor" && u.active);
 
-  const save = () => {
-    const found = saveUser(
-      { id: user?.id ?? newId(), name: keepText(user?.name, name), email: email.trim().toLowerCase(), type, supervisorId: type === "requester" ? supervisorId : undefined, active },
-      me,
-    );
-    setErrors(found);
-    if (Object.keys(found).length) return setAttempt((n) => n + 1);
-    notify(t("userSaved", { name: name.trim() }));
-    router.push("/users");
-  };
+  const save = () =>
+    run(async () => {
+      const { errors: found, problem } = await saveUser({
+        id: user?.id,
+        name: keepText(user?.name, name),
+        email: email.trim().toLowerCase(),
+        type,
+        supervisorId: type === "requester" ? supervisorId : undefined,
+        active,
+      });
+      setErrors(found);
+      if (problem) return notify(t(problem));
+      if (Object.keys(found).length) return setAttempt((n) => n + 1);
+      notify(t("userSaved", { name: name.trim() }));
+      router.push("/users");
+    });
 
   return (
     <form
@@ -48,7 +55,7 @@ function Form({ user }: { user?: User }) {
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        save();
+        void save();
       }}
     >
       <Panel>
@@ -79,7 +86,7 @@ function Form({ user }: { user?: User }) {
         <p className="mt-5 max-w-prose text-sm text-muted">{t("userFormHelp")}</p>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <ButtonLink href="/users">{t("cancel")}</ButtonLink>
-          <Button type="submit" variant="primary">
+          <Button type="submit" variant="primary" disabled={busy}>
             {t("saveUser")}
           </Button>
         </div>
