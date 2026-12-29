@@ -39,6 +39,3 @@ export async function saveUser(user: Omit<User, "id"> & { id?: string }): Promis
   if (problem === "notAllowedNow") return { errors: { type: "errNotAllowed" } };
   return { errors: data ?? {}, problem };
 }
-
-/** For testers: act as a made-up person, or as yourself again. */
-export const actAs = async (userId: string | null) => (await call("act_as", { p_user: userId })).problem;

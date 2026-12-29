@@ -1,5 +1,5 @@
-import { SignIn } from "@/components/layout/SignIn";
+import { ChooseUser } from "@/components/layout/ChooseUser";
 
 export default function Page() {
-  return <SignIn />;
+  return <ChooseUser />;
 }

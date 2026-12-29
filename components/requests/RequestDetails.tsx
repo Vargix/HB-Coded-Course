@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { DataTable } from "@/components/ui/DataTable";
 import { useI18n } from "@/lib/i18n";
 import type { FoRequest } from "@/lib/types";
-import { AttachmentList } from "./Attachments";
 
 function Item({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
@@ -55,10 +54,6 @@ export function RequestDetails({ request: r }: { request: FoRequest }) {
             { key: "bandwidth", label: t("bandwidth"), cell: (l) => <bdi>{l.bandwidth}</bdi> },
           ]}
         />
-      </div>
-      <div className="flex flex-col gap-2">
-        <h3 className="text-sm text-muted">{t("attachments")}</h3>
-        <AttachmentList files={r.attachments} />
       </div>
     </div>
   );

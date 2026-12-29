@@ -4,14 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { signOut } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { useRemote } from "@/lib/remote";
+import { chooseUser, useRemote } from "@/lib/remote";
 import { SessionContext } from "@/lib/session";
 import { ConnectionState } from "./ConnectionState";
 import { LanguageToggle } from "./LanguageToggle";
 import { NavTabs } from "./NavTabs";
-import { TestSwitch } from "./TestSwitch";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -21,7 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const me = db?.users.find((u) => u.id === db.meId);
 
   useEffect(() => {
-    if (status === "signedOut" || status === "noAccess") router.replace("/");
+    if (status === "choosing") router.replace("/");
   }, [status, router]);
 
   const session = useMemo(() => (me && db ? { me, db } : null), [me, db]);
@@ -43,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </p>
               <LanguageToggle />
               <ThemeToggle />
-              <Button variant="quiet" className="w-11 px-0!" aria-label={t("signOut")} title={t("signOut")} onClick={signOut}>
+              <Button variant="quiet" className="w-11 px-0!" aria-label={t("changeUser")} title={t("changeUser")} onClick={() => chooseUser(null)}>
                 <Icon name="signOut" className="size-5 rtl:-scale-x-100" />
               </Button>
             </div>
@@ -51,7 +49,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NavTabs type={me.type} />
         </div>
       </header>
-      <TestSwitch />
       <main id="content" className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 md:px-6 md:py-8">
         {children}
       </main>

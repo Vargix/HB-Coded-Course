@@ -4,7 +4,6 @@ import type { Dispatch, SetStateAction } from "react";
 import { SelectField, TextArea, TextField } from "@/components/ui/Field";
 import { useI18n } from "@/lib/i18n";
 import { emptyLink, MAX_LINKS, visibleLinks, type InputErrors, type RequestInput } from "@/lib/request-input";
-import { AttachmentsField } from "./Attachments";
 import { PrayerTimesCard } from "./PrayerTimesCard";
 
 type Props = {
@@ -89,12 +88,6 @@ export function RequestFields({ input, setInput, errors, serial, date, email, re
 
         <div className="flex min-w-0 flex-col gap-6">
           <TextArea label={t("justification")} value={input.justification} error={errors.justification} onChange={(e) => set({ justification: e.target.value })} />
-
-          <AttachmentsField
-            files={input.attachments}
-            onAdd={(files) => setInput((prev) => ({ ...prev, attachments: [...prev.attachments, ...files] }))}
-            onRemove={reviewing ? undefined : (file) => setInput((prev) => ({ ...prev, attachments: prev.attachments.filter((f) => f.id !== file.id) }))}
-          />
         </div>
       </div>
     </div>

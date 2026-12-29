@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/Button";
 import { TextArea } from "@/components/ui/Field";
 import { Panel } from "@/components/ui/Panel";
 import { reviewRequest } from "@/lib/actions";
-import { isUploading } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import { toInput, validateRequest, type InputErrors } from "@/lib/request-input";
 import { notify } from "@/lib/store";
@@ -32,7 +31,6 @@ export function ReviewForm({ request }: { request: FoRequest }) {
     if (decision === "reject" && !comment.trim()) found.comment = "errComment";
     setErrors(found);
     if (Object.keys(found).length) return setAttempt((n) => n + 1);
-    if (isUploading()) return notify(t("waitForFiles"));
     void run(async () => {
       const problem = await reviewRequest(request, input, decision === "approve", comment.trim());
       notify(t(problem ?? (decision === "approve" ? "approvedDone" : "rejectedDone"), { id: request.id }));

@@ -72,13 +72,12 @@ export type FoRequest = {
   activity: Activity[];
 };
 
+export type Person = Pick<User, "id" | "name" | "email" | "type">;
+
 export type Db = { users: User[]; requests: FoRequest[] };
 
-/** What the database sends to the signed-in person. */
+/** What the database sends for the chosen person. */
 export type AppData = Db & {
   meId: string;
   nextSerial: string;
-  /** Only for testers: the made-up people they can act as. */
-  testUsers?: Pick<User, "id" | "name" | "type">[];
-  actingAs?: string;
 };

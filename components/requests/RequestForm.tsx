@@ -6,7 +6,6 @@ import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { saveRequest } from "@/lib/actions";
-import { isUploading } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import { newInput, toInput, validateRequest, type InputErrors } from "@/lib/request-input";
 import { useApp } from "@/lib/session";
@@ -34,7 +33,6 @@ export function RequestForm({ request }: { request?: FoRequest }) {
     const found = submit ? validateRequest(input) : {};
     setErrors(found);
     if (Object.keys(found).length) return setAttempt((n) => n + 1);
-    if (isUploading()) return notify(t("waitForFiles"));
     void run(async () => {
       const { id = "", problem } = await saveRequest(input, me, request, submit);
       notify(t(problem ?? (submit ? "requestSubmitted" : "draftSaved"), { id }));

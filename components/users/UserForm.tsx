@@ -61,7 +61,7 @@ function Form({ user }: { user?: User }) {
       <Panel>
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <TextField label={t("name")} value={name} error={errors.name} onChange={(e) => setName(e.target.value)} />
-          <TextField label={t("emailSignIn")} type="email" dir="ltr" className="rtl:[&_input]:text-right" value={email} error={errors.email} onChange={(e) => setEmail(e.target.value)} />
+          <TextField label={t("email")} type="email" dir="ltr" className="rtl:[&_input]:text-right" value={email} error={errors.email} onChange={(e) => setEmail(e.target.value)} />
           <SelectField label={t("userType")} value={type} error={errors.type} onChange={(e) => setType(e.target.value as UserType)} options={userTypes.map((u) => ({ value: u, label: t(`type_${u}`) }))} />
           {type === "requester" && (
             <SelectField
