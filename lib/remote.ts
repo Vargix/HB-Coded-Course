@@ -3,6 +3,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
 import type { MessageKey } from "./messages/en";
+import { forgetOldSession, tabSession } from "./tabSession";
 import type { AppData } from "./types";
 
 // Requests and users live in Supabase. This file keeps a copy of what the
@@ -23,7 +24,7 @@ function set(next: Remote) {
 let client: SupabaseClient | null = null;
 export function supabase(): SupabaseClient {
   client ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "", {
-    auth: { detectSessionInUrl: false },
+    auth: { detectSessionInUrl: false, ...tabSession() },
   });
   return client;
 }
@@ -66,6 +67,7 @@ let started = false;
 function start() {
   if (started) return;
   started = true;
+  forgetOldSession();
   supabase().auth.onAuthStateChange((_event, session) => {
     const next = session?.user.id ?? null;
     if (next === accountId && remote.status !== "loading") return;
