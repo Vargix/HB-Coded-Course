@@ -19,9 +19,9 @@ export function RequestScreen({ id, editing }: { id: string; editing?: boolean }
   const { t } = useI18n();
   const { me, db } = useApp();
   const request = db.requests.find((r) => r.id === id);
-  if (!request || !canView(request, me, db.users)) return <Blocked title={t("notFound")} help={t("notFoundHelp")} />;
+  if (!request || !canView(request, me)) return <Blocked title={t("notFound")} help={t("notFoundHelp")} />;
 
-  const myTurn = awaitsAction(request, me, db.users);
+  const myTurn = awaitsAction(request, me);
 
   if (myTurn && me.type === "supervisor") {
     return (

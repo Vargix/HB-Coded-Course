@@ -18,6 +18,7 @@ export const currentlyWith: Record<Status, UserType | null> = {
   fo_approval: "fo_supervisor",
   execution: "fo_engineer",
   closed: null,
+  rejected: null,
 };
 
 /** Position on the seven-step tracker. */
@@ -31,16 +32,17 @@ export const stepIndex: Record<Status, number> = {
   fo_approval: 4,
   execution: 5,
   closed: 6,
+  rejected: 0,
 };
 
-export function canView(r: FoRequest, me: User, users: User[]): boolean {
+export function canView(r: FoRequest, me: User): boolean {
   if (r.requesterId === me.id) return true;
   if (r.status === "draft") return false;
   switch (me.type) {
     case "fo_supervisor":
       return true;
     case "supervisor":
-      return users.find((u) => u.id === r.requesterId)?.supervisorId === me.id;
+      return r.supervisorId === me.id;
     case "fo_engineer":
       return r.engineerId === me.id;
     default:
@@ -49,8 +51,8 @@ export function canView(r: FoRequest, me: User, users: User[]): boolean {
 }
 
 /** True when the next step belongs to this user. */
-export function awaitsAction(r: FoRequest, me: User, users: User[]): boolean {
-  return currentlyWith[r.status] === me.type && canView(r, me, users);
+export function awaitsAction(r: FoRequest, me: User): boolean {
+  return currentlyWith[r.status] === me.type && canView(r, me);
 }
 
 const approveTo: Partial<Record<Status, Status>> = {
@@ -75,7 +77,7 @@ export function applyAction(
   users: User[],
   now: string,
 ): FoRequest | null {
-  if (!me.active || !awaitsAction(r, me, users)) return null;
+  if (!me.active || !awaitsAction(r, me)) return null;
 
   const move = (status: Status, entry: Omit<Activity, "at" | "userId">, extra: Partial<FoRequest> = {}) => ({
     ...r,

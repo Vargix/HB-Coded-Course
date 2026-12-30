@@ -13,6 +13,7 @@ const tones: Record<Status, string> = {
   execution: "bg-warn-soft text-warn",
   closed: "bg-ok-soft text-ok",
   returned: "bg-bad-soft text-bad",
+  rejected: "bg-bad-soft text-bad",
 };
 
 export function StatusBadge({ status }: { status: Status }) {

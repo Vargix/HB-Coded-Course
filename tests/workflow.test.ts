@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyAction, canView, type Action } from "../lib/workflow.ts";
-import { createSeed } from "../lib/seed.ts";
+import { createSeed } from "./sample-data.ts";
 import type { FoRequest } from "../lib/types.ts";
 
 const { users, requests } = createSeed();
@@ -54,7 +54,7 @@ test("a rejection and an assessment need text", () => {
 });
 
 test("each user type sees only its own requests", () => {
-  const seen = (id: string) => requests.filter((r) => canView(r, user(id), users)).length;
+  const seen = (id: string) => requests.filter((r) => canView(r, user(id))).length;
   assert.equal(seen("u1"), 7);
   assert.equal(seen("u2"), 5);
   assert.equal(seen("u4"), 6);

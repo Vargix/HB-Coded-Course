@@ -16,12 +16,12 @@ export function Dashboard() {
   const { me, db } = useApp();
   const [tile, setTile] = useState<TileKey | null>(null);
 
-  const visible = db.requests.filter((r) => canView(r, me, db.users)).sort((a, b) => b.id.localeCompare(a.id));
+  const visible = db.requests.filter((r) => canView(r, me)).sort((a, b) => b.id.localeCompare(a.id));
   const groups: Record<TileKey, (r: FoRequest) => boolean> = {
-    awaiting: (r) => awaitsAction(r, me, db.users),
-    progress: (r) => !["draft", "returned", "closed"].includes(r.status),
+    awaiting: (r) => awaitsAction(r, me),
+    progress: (r) => !["draft", "returned", "closed", "rejected"].includes(r.status),
     returned: (r) => r.status === "returned",
-    closed: (r) => r.status === "closed",
+    closed: (r) => r.status === "closed" || r.status === "rejected",
   };
   const count = (key: TileKey) => visible.filter(groups[key]).length;
   const rows = tile ? visible.filter(groups[tile]) : visible;

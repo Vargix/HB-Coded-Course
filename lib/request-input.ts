@@ -8,6 +8,7 @@ export const MAX_LINKS = 50;
 export type RequestInput = {
   requesterName: string;
   department: string;
+  supervisorId: string;
   linkCount: string;
   links: { source: string; destination: string; bandwidth: string }[];
   linkType: "permanent" | "temporary";
@@ -24,7 +25,8 @@ export const emptyLink = { source: "", destination: "", bandwidth: "" };
 export function newInput(user: User, lang: Lang): RequestInput {
   return {
     requesterName: pick(user.name, lang),
-    department: "",
+    department: user.department,
+    supervisorId: user.supervisorId ?? "",
     linkCount: "1",
     links: [emptyLink],
     linkType: "permanent",
@@ -39,6 +41,7 @@ export function toInput(r: FoRequest, lang: Lang): RequestInput {
   return {
     requesterName: pick(r.requesterName, lang),
     department: pick(r.department, lang),
+    supervisorId: r.supervisorId ?? "",
     linkCount: String(r.links.length),
     links: r.links.map((l) => ({ source: pick(l.source, lang), destination: pick(l.destination, lang), bandwidth: l.bandwidth })),
     linkType: r.linkType,
@@ -63,6 +66,7 @@ export function fromInput(input: RequestInput, original?: Partial<FoRequest>) {
   return {
     requesterName: keepText(original?.requesterName, input.requesterName),
     department: keepText(original?.department, input.department),
+    supervisorId: input.supervisorId,
     links: visibleLinks(input).map((l, i) => ({
       source: keepText(original?.links?.[i]?.source, l.source),
       destination: keepText(original?.links?.[i]?.destination, l.destination),
@@ -83,6 +87,7 @@ export function validateRequest(input: RequestInput): InputErrors {
   };
   need("requesterName", input.requesterName);
   need("department", input.department);
+  if (!input.supervisorId) errors.supervisorId = "errSupervisor";
   const n = Number(input.linkCount);
   if (!Number.isInteger(n) || n < 1 || n > MAX_LINKS) errors.linkCount = "errLinkCount";
   visibleLinks(input).forEach((l, i) => {

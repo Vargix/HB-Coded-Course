@@ -10,6 +10,7 @@ import { Empty, Panel } from "@/components/ui/Panel";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
 import { matches } from "@/lib/text";
+import { RoleRequests } from "./RoleRequests";
 import { userTypes } from "./userTypes";
 
 export function UserList() {
@@ -20,15 +21,12 @@ export function UserList() {
   if (me.type !== "fo_supervisor") return <Blocked title={t("noAccess")} help={t("noAccessHelp")} />;
 
   const search = term.trim().toLowerCase();
-  const rows = db.users.filter((u) => (!type || u.type === type) && (!search || matches(u.name, search) || matches(u.email, search)));
+  const rows = db.users.filter((u) => (!type || u.type === type) && (!search || matches(u.name, search) || matches(u.email, search) || matches(u.department, search)));
 
   return (
     <>
-      <PageHeader title={t("users")}>
-        <ButtonLink href="/users/new" variant="primary">
-          {t("addUser")}
-        </ButtonLink>
-      </PageHeader>
+      <PageHeader title={t("users")} />
+      <RoleRequests />
       <Panel>
         <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
           <TextField label={t("searchLabel")} type="search" placeholder={t("searchUsers")} value={term} onChange={(e) => setTerm(e.target.value)} />
@@ -44,8 +42,8 @@ export function UserList() {
             columns={[
               { key: "name", label: t("name"), cell: (u) => <span className="font-medium">{tx(u.name)}</span> },
               { key: "email", label: t("email"), cell: (u) => <bdi>{u.email}</bdi> },
+              { key: "department", label: t("department"), cell: (u) => u.department },
               { key: "type", label: t("userType"), cell: (u) => t(`type_${u.type}`) },
-              { key: "supervisor", label: t("supervisor"), cell: (u) => (u.supervisorId ? tx(db.users.find((s) => s.id === u.supervisorId)?.name) : null) },
               { key: "active", label: t("status"), cell: (u) => <span className={u.active ? "text-ok" : "text-muted"}>{t(u.active ? "active" : "inactive")}</span> },
               {
                 key: "edit",

@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { saveRequest } from "@/lib/actions";
+import { isUploading } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import { newInput, toInput, validateRequest, type InputErrors } from "@/lib/request-input";
 import { useApp } from "@/lib/session";
@@ -21,7 +22,11 @@ export function RequestForm({ request }: { request?: FoRequest }) {
   const { t, lang } = useI18n();
   const { me, db } = useApp();
   const router = useRouter();
-  const [input, setInput] = useState(() => (request ? toInput(request, lang) : newInput(me, lang)));
+  const [input, setInput] = useState(() => {
+    const start = request ? toInput(request, lang) : newInput(me, lang);
+    // The supervisor chosen earlier may have left since.
+    return db.supervisors.some((s) => s.id === start.supervisorId) ? start : { ...start, supervisorId: "" };
+  });
   const [date] = useState(() => request?.date ?? new Date().toISOString());
   const [errors, setErrors] = useState<InputErrors>({});
   const [attempt, setAttempt] = useState(0);
@@ -33,6 +38,7 @@ export function RequestForm({ request }: { request?: FoRequest }) {
     const found = submit ? validateRequest(input) : {};
     setErrors(found);
     if (Object.keys(found).length) return setAttempt((n) => n + 1);
+    if (isUploading()) return notify(t("waitForFiles"));
     void run(async () => {
       const { id = "", problem } = await saveRequest(input, me, request, submit);
       notify(t(problem ?? (submit ? "requestSubmitted" : "draftSaved"), { id }));

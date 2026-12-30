@@ -26,7 +26,7 @@ export function History() {
   const [selectedId, setSelectedId] = useState("");
   const set = (patch: Partial<typeof noFilters>) => setFilters((prev) => ({ ...prev, ...patch }));
 
-  const visible = db.requests.filter((r) => canView(r, me, db.users)).sort((a, b) => b.id.localeCompare(a.id));
+  const visible = db.requests.filter((r) => canView(r, me)).sort((a, b) => b.id.localeCompare(a.id));
   const departments = new Map(visible.filter(departmentKey).map((r) => [departmentKey(r), tx(r.department)]));
   const term = filters.term.trim().toLowerCase();
   const rows = visible.filter(

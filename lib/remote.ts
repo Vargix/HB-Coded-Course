@@ -3,21 +3,15 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
 import type { MessageKey } from "./messages/en";
-import type { AppData, Person } from "./types";
+import type { AppData } from "./types";
 
 // Requests and users live in Supabase. This file keeps a copy of what the
-// chosen person may see, and loads it again after every change.
-// There is no login for now: see supabase/migrations/20261229094253_open_demo.sql.
+// signed-in person may see, and loads it again after every change.
 
-type Remote =
-  | { status: "loading" | "failed"; data?: undefined; people?: undefined }
-  | { status: "choosing"; data?: undefined; people: Person[] }
-  | { status: "ready"; data: AppData; people?: undefined };
-
-// Kept for this tab only, so two tabs can be two different people.
-const USER_KEY = "fo-provisioning-user";
+type Remote = { status: "loading" | "signedOut" | "noAccess" | "failed"; data?: undefined } | { status: "ready"; data: AppData };
 
 let remote: Remote = { status: "loading" };
+let accountId: string | null = null;
 let latestLoad = 0;
 const listeners = new Set<() => void>();
 
@@ -29,15 +23,7 @@ function set(next: Remote) {
 let client: SupabaseClient | null = null;
 export function supabase(): SupabaseClient {
   client ??= createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "", {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: {
-      fetch: (url, init) => {
-        const headers = new Headers(init?.headers);
-        const userId = sessionStorage.getItem(USER_KEY);
-        if (userId) headers.set("x-acting-as", userId);
-        return fetch(url, { ...init, headers });
-      },
-    },
+    auth: { detectSessionInUrl: false },
   });
   return client;
 }
@@ -53,13 +39,14 @@ function withoutNulls<T>(value: T): T {
 export async function reload(): Promise<void> {
   const mine = ++latestLoad;
   const { data, error } = await supabase().rpc("get_app_data");
-  if (mine !== latestLoad) return;
-  if (error || !data) {
+  if (mine !== latestLoad || !accountId) return;
+  if (error) {
     if (remote.status !== "ready") set({ status: "failed" });
     return;
   }
-  // No one is chosen yet, or the chosen person was made inactive.
-  set(data.meId ? { status: "ready", data: withoutNulls(data) as AppData } : { status: "choosing", people: data.testUsers ?? [] });
+  // Signed in, but the account is disabled.
+  if (!data) return set({ status: "noAccess" });
+  set({ status: "ready", data: withoutNulls(data) as AppData });
 }
 
 /** Asks the database to change something, then loads the result. */
@@ -75,21 +62,22 @@ export function retry() {
   void reload();
 }
 
-/** Uses the website as this person, or goes back to the list of people. */
-export function chooseUser(id: string | null) {
-  if (id) sessionStorage.setItem(USER_KEY, id);
-  else sessionStorage.removeItem(USER_KEY);
-  retry();
-}
-
 let started = false;
 function start() {
   if (started) return;
   started = true;
-  void reload();
+  supabase().auth.onAuthStateChange((_event, session) => {
+    const next = session?.user.id ?? null;
+    if (next === accountId && remote.status !== "loading") return;
+    accountId = next;
+    latestLoad++;
+    set({ status: next ? "loading" : "signedOut" });
+    // Supabase must finish this callback before it can answer other calls.
+    if (next) setTimeout(reload);
+  });
   // Other people change requests too, so look again when the tab is opened.
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void reload();
+    if (document.visibilityState === "visible" && accountId) void reload();
   });
 }
 

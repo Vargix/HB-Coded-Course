@@ -1,16 +1,16 @@
-import { applyAction, type Action } from "./workflow.ts";
-import type { Db, FoRequest, LText, User } from "./types";
+import { applyAction, type Action } from "../lib/workflow.ts";
+import type { Db, FoRequest, LText, User } from "../lib/types";
 
 // Every person, place and request below is made up.
 const users: User[] = [
-  { id: "u1", name: { en: "Requester A", ar: "مقدم الطلب أ" }, email: "requester.a@example.com", type: "requester", supervisorId: "u4", active: true },
-  { id: "u2", name: { en: "Requester B", ar: "مقدم الطلب ب" }, email: "requester.b@example.com", type: "requester", supervisorId: "u5", active: true },
-  { id: "u3", name: { en: "Requester C", ar: "مقدم الطلب ج" }, email: "requester.c@example.com", type: "requester", supervisorId: "u4", active: false },
-  { id: "u4", name: { en: "Supervisor A", ar: "المشرف أ" }, email: "supervisor.a@example.com", type: "supervisor", active: true },
-  { id: "u5", name: { en: "Supervisor B", ar: "المشرف ب" }, email: "supervisor.b@example.com", type: "supervisor", active: true },
-  { id: "u6", name: { en: "FO Supervisor A", ar: "مشرف الألياف أ" }, email: "fo.supervisor@example.com", type: "fo_supervisor", active: true },
-  { id: "u7", name: { en: "Engineer A", ar: "المهندس أ" }, email: "engineer.a@example.com", type: "fo_engineer", active: true },
-  { id: "u8", name: { en: "Engineer B", ar: "المهندس ب" }, email: "engineer.b@example.com", type: "fo_engineer", active: true },
+  { id: "u1", name: { en: "Requester A", ar: "مقدم الطلب أ" }, email: "requester.a@example.com", type: "requester", supervisorId: "u4", department: "", active: true, joinedAt: "2026-12-01T00:00:00Z" },
+  { id: "u2", name: { en: "Requester B", ar: "مقدم الطلب ب" }, email: "requester.b@example.com", type: "requester", supervisorId: "u5", department: "", active: true, joinedAt: "2026-12-01T00:00:00Z" },
+  { id: "u3", name: { en: "Requester C", ar: "مقدم الطلب ج" }, email: "requester.c@example.com", type: "requester", supervisorId: "u4", department: "", active: false, joinedAt: "2026-12-01T00:00:00Z" },
+  { id: "u4", name: { en: "Supervisor A", ar: "المشرف أ" }, email: "supervisor.a@example.com", type: "supervisor", department: "", active: true, joinedAt: "2026-12-01T00:00:00Z" },
+  { id: "u5", name: { en: "Supervisor B", ar: "المشرف ب" }, email: "supervisor.b@example.com", type: "supervisor", department: "", active: true, joinedAt: "2026-12-01T00:00:00Z" },
+  { id: "u6", name: { en: "FO Supervisor A", ar: "مشرف الألياف أ" }, email: "fo.supervisor@example.com", type: "fo_supervisor", department: "", active: true, joinedAt: "2026-12-01T00:00:00Z" },
+  { id: "u7", name: { en: "Engineer A", ar: "المهندس أ" }, email: "engineer.a@example.com", type: "fo_engineer", department: "", active: true, joinedAt: "2026-12-01T00:00:00Z" },
+  { id: "u8", name: { en: "Engineer B", ar: "المهندس ب" }, email: "engineer.b@example.com", type: "fo_engineer", department: "", active: true, joinedAt: "2026-12-01T00:00:00Z" },
 ];
 
 const dept = {
@@ -56,6 +56,7 @@ function build(n: number, requesterId: string, department: LText, linkCount: num
     requesterId,
     requesterName: owner.name,
     requesterEmail: owner.email,
+    supervisorId: owner.supervisorId,
     department,
     date: new Date(start).toISOString(),
     links: Array.from({ length: linkCount }, (_, i) => ({

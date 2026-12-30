@@ -13,6 +13,7 @@ const tabs: { href: string; label: MessageKey; types: UserType[] }[] = [
   { href: "/assignments", label: "assignments", types: ["fo_supervisor", "fo_engineer"] },
   { href: "/history", label: "history", types: everyone },
   { href: "/users", label: "users", types: ["fo_supervisor"] },
+  { href: "/profile", label: "profile", types: everyone },
 ];
 
 export function NavTabs({ type }: { type: UserType }) {

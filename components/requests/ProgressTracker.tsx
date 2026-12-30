@@ -10,7 +10,7 @@ import { stepIndex } from "@/lib/workflow";
 export function ProgressTracker({ status }: { status: Status }) {
   const { t } = useI18n();
   const current = stepIndex[status];
-  const sentBack = status === "returned" || status === "reassessment";
+  const sentBack = status === "returned" || status === "reassessment" || status === "rejected";
   return (
     <ol className="flex flex-col md:flex-row">
       {Array.from({ length: 7 }, (_, i) => {

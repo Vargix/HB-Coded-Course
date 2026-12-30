@@ -10,9 +10,11 @@ export type User = {
   name: LText;
   email: string;
   type: UserType;
-  /** Only for requesters: who reviews their requests. */
+  department: string;
+  /** The supervisor this person chose last. */
   supervisorId?: string;
   active: boolean;
+  joinedAt: string;
 };
 
 export type Status =
@@ -24,7 +26,8 @@ export type Status =
   | "reassessment"
   | "execution"
   | "closed"
-  | "returned";
+  | "returned"
+  | "rejected";
 
 export type LinkRow = { source: LText; destination: LText; bandwidth: string };
 export type Attachment = {
@@ -42,7 +45,8 @@ export type ActivityAction =
   | "approved"
   | "rejected"
   | "assigned"
-  | "closed";
+  | "closed"
+  | "handed_back";
 
 export type Activity = {
   at: string;
@@ -67,17 +71,31 @@ export type FoRequest = {
   justification: LText;
   attachments: Attachment[];
   status: Status;
+  /** The requester's supervisor who reviews it. */
+  supervisorId?: string;
   engineerId?: string;
   assessment?: LText;
   activity: Activity[];
 };
 
-export type Person = Pick<User, "id" | "name" | "email" | "type">;
+export type RoleRequest = {
+  id: string;
+  userId: string;
+  fromType: UserType;
+  type: UserType;
+  reason: string;
+  status: "pending" | "accepted" | "rejected";
+  at: string;
+  decidedAt?: string;
+};
 
 export type Db = { users: User[]; requests: FoRequest[] };
 
-/** What the database sends for the chosen person. */
+/** What the database sends to the signed-in person. */
 export type AppData = Db & {
   meId: string;
   nextSerial: string;
+  /** The active supervisors a requester can choose from. */
+  supervisors: Pick<User, "id" | "name">[];
+  roleRequests: RoleRequest[];
 };

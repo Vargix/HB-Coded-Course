@@ -75,7 +75,7 @@ export function EngineerWorkspace() {
   const { t } = useI18n();
   const { me, db } = useApp();
   const [selectedId, setSelectedId] = useState("");
-  const rows = db.requests.filter((r) => awaitsAction(r, me, db.users));
+  const rows = db.requests.filter((r) => awaitsAction(r, me));
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0];
   const executing = selected?.status === "execution";
 

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { EmailField } from "@/components/account/fields";
 import { Blocked } from "@/components/layout/Blocked";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { useErrorFocus } from "@/components/requests/useErrorFocus";
@@ -17,29 +18,25 @@ import { keepText } from "@/lib/text";
 import type { User, UserType } from "@/lib/types";
 import { userTypes } from "./userTypes";
 
-function Form({ user }: { user?: User }) {
+function Form({ user }: { user: User }) {
   const { t, tx } = useI18n();
-  const { db } = useApp();
   const { busy, run } = useBusy();
   const router = useRouter();
-  const [name, setName] = useState(tx(user?.name));
-  const [email, setEmail] = useState(user?.email ?? "");
-  const [type, setType] = useState<UserType>(user?.type ?? "requester");
-  const [supervisorId, setSupervisorId] = useState(user?.supervisorId ?? "");
-  const [active, setActive] = useState(user?.active ?? true);
+  const [name, setName] = useState(tx(user.name));
+  const [department, setDepartment] = useState(user.department);
+  const [type, setType] = useState<UserType>(user.type);
+  const [active, setActive] = useState(user.active);
   const [errors, setErrors] = useState<UserErrors>({});
   const [attempt, setAttempt] = useState(0);
   const form = useErrorFocus(attempt);
-  const supervisors = db.users.filter((u) => u.type === "supervisor" && u.active);
 
   const save = () =>
     run(async () => {
       const { errors: found, problem } = await saveUser({
-        id: user?.id,
-        name: keepText(user?.name, name),
-        email: email.trim().toLowerCase(),
+        id: user.id,
+        name: keepText(user.name, name),
+        department: department.trim(),
         type,
-        supervisorId: type === "requester" ? supervisorId : undefined,
         active,
       });
       setErrors(found);
@@ -61,17 +58,9 @@ function Form({ user }: { user?: User }) {
       <Panel>
         <div className="grid items-start gap-4 sm:grid-cols-2">
           <TextField label={t("name")} value={name} error={errors.name} onChange={(e) => setName(e.target.value)} />
-          <TextField label={t("email")} type="email" dir="ltr" className="rtl:[&_input]:text-right" value={email} error={errors.email} onChange={(e) => setEmail(e.target.value)} />
+          <EmailField value={user.email} readOnly />
+          <TextField label={t("department")} maxLength={200} value={department} error={errors.department} onChange={(e) => setDepartment(e.target.value)} />
           <SelectField label={t("userType")} value={type} error={errors.type} onChange={(e) => setType(e.target.value as UserType)} options={userTypes.map((u) => ({ value: u, label: t(`type_${u}`) }))} />
-          {type === "requester" && (
-            <SelectField
-              label={t("type_supervisor")}
-              value={supervisorId}
-              error={errors.supervisorId}
-              onChange={(e) => setSupervisorId(e.target.value)}
-              options={[{ value: "", label: t("selectSupervisor") }, ...supervisors.map((u) => ({ value: u.id, label: tx(u.name) }))]}
-            />
-          )}
           <SelectField
             label={t("status")}
             value={active ? "active" : "inactive"}
@@ -95,16 +84,16 @@ function Form({ user }: { user?: User }) {
   );
 }
 
-/** Adds a user, or edits one when given an id. */
-export function UserForm({ id }: { id?: string }) {
+/** Edits one user. People add themselves by signing up. */
+export function UserForm({ id }: { id: string }) {
   const { t } = useI18n();
   const { me, db } = useApp();
   const user = db.users.find((u) => u.id === id);
   if (me.type !== "fo_supervisor") return <Blocked title={t("noAccess")} help={t("noAccessHelp")} />;
-  if (id && !user) return <Blocked title={t("userNotFound")} />;
+  if (!user) return <Blocked title={t("userNotFound")} />;
   return (
     <>
-      <PageHeader title={t(id ? "editUser" : "addUser")} />
+      <PageHeader title={t("editUser")} />
       <Form key={id} user={user} />
     </>
   );
