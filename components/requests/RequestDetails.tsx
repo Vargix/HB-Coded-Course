@@ -2,8 +2,8 @@
 
 import type { ReactNode } from "react";
 import { DataTable } from "@/components/ui/DataTable";
+import { Person } from "@/components/users/Person";
 import { useI18n } from "@/lib/i18n";
-import { useApp } from "@/lib/session";
 import type { FoRequest } from "@/lib/types";
 import { AttachmentList } from "./Attachments";
 
@@ -19,16 +19,17 @@ function Item({ label, wide, children }: { label: string; wide?: boolean; childr
 /** The request, read only. */
 export function RequestDetails({ request: r }: { request: FoRequest }) {
   const { t, tx, formatDate } = useI18n();
-  const { db } = useApp();
   return (
     <div className="flex flex-col gap-5">
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Item label={t("requesterName")}>{tx(r.requesterName)}</Item>
+        <Item label={t("requesterName")}>
+          <Person id={r.requesterId} name={r.requesterName} />
+        </Item>
         <Item label={t("requesterEmail")}>
           <bdi>{r.requesterEmail}</bdi>
         </Item>
         <Item label={t("requesterDepartment")}>{tx(r.department)}</Item>
-        <Item label={t("type_supervisor")}>{tx(db.users.find((u) => u.id === r.supervisorId)?.name)}</Item>
+        <Item label={t("type_supervisor")}>{r.supervisorId && <Person id={r.supervisorId} />}</Item>
         <Item label={t("requestDate")}>{formatDate(r.date)}</Item>
         <Item label={t("linkType")}>{t(r.linkType)}</Item>
         {r.linkType === "temporary" && (

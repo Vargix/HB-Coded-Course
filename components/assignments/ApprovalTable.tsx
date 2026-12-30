@@ -7,6 +7,7 @@ import { DataTable } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
 import { TextArea } from "@/components/ui/Field";
 import { Empty, Panel } from "@/components/ui/Panel";
+import { Person } from "@/components/users/Person";
 import { runAction } from "@/lib/actions";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
@@ -66,7 +67,7 @@ export function ApprovalTable() {
                   </Link>
                 ),
               },
-              { key: "engineer", label: t("type_fo_engineer"), cell: (r) => tx(db.users.find((u) => u.id === r.engineerId)?.name) },
+              { key: "engineer", label: t("type_fo_engineer"), cell: (r) => <Person id={r.engineerId} /> },
               {
                 key: "assessment",
                 label: t("assessment"),

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { DataTable, stretched, type Column } from "@/components/ui/DataTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Person } from "@/components/users/Person";
 import { useI18n } from "@/lib/i18n";
 import type { FoRequest } from "@/lib/types";
 import { currentlyWith } from "@/lib/workflow";
@@ -33,6 +34,7 @@ export function RequestTable({ caption, rows, onSelect, selectedId, showLinks }:
           </Link>
         ),
     },
+    { key: "requester", label: t("type_requester"), cell: (r) => <Person id={r.requesterId} name={r.requesterName} /> },
     { key: "department", label: t("department"), cell: (r) => tx(r.department) },
     ...(showLinks ? [{ key: "links", label: t("links"), cell: (r: FoRequest) => r.links.length }] : []),
     { key: "status", label: t("status"), cell: (r) => <StatusBadge status={r.status} /> },

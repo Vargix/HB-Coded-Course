@@ -9,6 +9,7 @@ import { useApp } from "@/lib/session";
 import { notify } from "@/lib/store";
 import type { RoleRequest } from "@/lib/types";
 import { useBusy } from "@/lib/useBusy";
+import { Person } from "./Person";
 
 /** People asking for a different role. The FO Supervisor accepts or rejects. */
 export function RoleRequests() {
@@ -32,7 +33,7 @@ export function RoleRequests() {
           rows={rows}
           rowKey={(r) => r.id}
           columns={[
-            { key: "name", label: t("name"), cell: (r) => <span className="font-medium">{nameOf(r)}</span> },
+            { key: "name", label: t("name"), cell: (r) => <Person id={r.userId} strong /> },
             { key: "from", label: t("currentRole"), cell: (r) => t(`type_${r.fromType}`) },
             { key: "to", label: t("newRole"), cell: (r) => t(`type_${r.type}`) },
             { key: "reason", label: t("reason"), cell: (r) => <span className="break-words whitespace-pre-line">{r.reason}</span> },

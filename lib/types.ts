@@ -15,6 +15,8 @@ export type User = {
   supervisorId?: string;
   active: boolean;
   joinedAt: string;
+  /** Where the profile picture is kept in storage. */
+  avatar?: string;
 };
 
 export type Status =

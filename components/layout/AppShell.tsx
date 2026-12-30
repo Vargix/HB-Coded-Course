@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, type ReactNode } from "react";
+import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { signOut } from "@/lib/auth";
@@ -35,11 +36,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-6xl px-4 md:px-6">
           <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 py-1">
             <p className="text-lg font-semibold">{t("appName")}</p>
-            <div className="flex grow items-center justify-end gap-1">
-              <p className="me-auto min-w-0 text-sm sm:me-3 sm:ms-auto sm:text-end">
-                <span className="block font-medium">{tx(me.name)}</span>
-                <span className="block text-muted">{t(`type_${me.type}`)}</span>
-              </p>
+            <div className="flex min-w-0 grow items-center justify-end gap-1">
+              <div className="me-auto flex min-w-0 items-center gap-1.5 text-sm sm:gap-2.5 sm:me-3 sm:ms-auto">
+                <Avatar user={me} name={tx(me.name)} size="md" />
+                <p className="min-w-0">
+                  <span className="block font-medium wrap-anywhere">{tx(me.name)}</span>
+                  <span className="block text-muted">{t(`type_${me.type}`)}</span>
+                </p>
+              </div>
               <LanguageToggle />
               <ThemeToggle />
               <Button variant="quiet" className="w-11 px-0!" aria-label={t("signOut")} title={t("signOut")} onClick={() => void signOut()}>

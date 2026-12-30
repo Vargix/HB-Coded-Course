@@ -2,6 +2,7 @@
 
 import { DataTable } from "@/components/ui/DataTable";
 import { Empty } from "@/components/ui/Panel";
+import { Person } from "@/components/users/Person";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
 import type { FoRequest } from "@/lib/types";
@@ -18,7 +19,7 @@ export function ActivityLog({ request }: { request: FoRequest }) {
       rowKey={(a) => a.key}
       columns={[
         { key: "at", label: t("dateTime"), cell: (a) => formatDateTime(a.at) },
-        { key: "user", label: t("user"), cell: (a) => nameOf(a.userId) },
+        { key: "user", label: t("user"), cell: (a) => <Person id={a.userId} /> },
         { key: "action", label: t("action"), cell: (a) => t(`act_${a.action}`) },
         {
           key: "comment",

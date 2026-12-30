@@ -10,6 +10,7 @@ import { Empty, Panel } from "@/components/ui/Panel";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
 import { matches } from "@/lib/text";
+import { Person } from "./Person";
 import { RoleRequests } from "./RoleRequests";
 import { userTypes } from "./userTypes";
 
@@ -40,7 +41,7 @@ export function UserList() {
             rows={rows}
             rowKey={(u) => u.id}
             columns={[
-              { key: "name", label: t("name"), cell: (u) => <span className="font-medium">{tx(u.name)}</span> },
+              { key: "name", label: t("name"), cell: (u) => <Person id={u.id} strong /> },
               { key: "email", label: t("email"), cell: (u) => <bdi>{u.email}</bdi> },
               { key: "department", label: t("department"), cell: (u) => u.department },
               { key: "type", label: t("userType"), cell: (u) => t(`type_${u.type}`) },
