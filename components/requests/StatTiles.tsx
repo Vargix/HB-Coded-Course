@@ -13,7 +13,7 @@ const tiles: { key: TileKey; label: MessageKey; tone: string }[] = [
 ];
 
 /** Counts that also filter the list below them. */
-export function StatTiles({ counts, selected, onSelect }: { counts: Record<TileKey, number>; selected: TileKey | null; onSelect: (key: TileKey | null) => void }) {
+export function StatTiles({ counts, selected, onSelect }: { counts: Record<TileKey, number>; selected: string | null; onSelect: (key: TileKey | null) => void }) {
   const { t } = useI18n();
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

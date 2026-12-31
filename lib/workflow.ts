@@ -21,6 +21,10 @@ export const currentlyWith: Record<Status, UserType | null> = {
   rejected: null,
 };
 
+/** The stages the FO Team works on, in order: after the supervisor approves and before closing. */
+export const foStages = ["awaiting_assignment", "under_assessment", "reassessment", "fo_approval", "execution"] as const satisfies Status[];
+export type FoStage = (typeof foStages)[number];
+
 /** Position on the seven-step tracker. */
 export const stepIndex: Record<Status, number> = {
   draft: 0,

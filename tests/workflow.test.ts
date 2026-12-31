@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyAction, canView, type Action } from "../lib/workflow.ts";
+import { currentlyWith, foStages, applyAction, canView, type Action } from "../lib/workflow.ts";
 import { createSeed } from "./sample-data.ts";
 import type { FoRequest } from "../lib/types.ts";
 
@@ -60,4 +60,9 @@ test("each user type sees only its own requests", () => {
   assert.equal(seen("u4"), 6);
   assert.equal(seen("u6"), 11);
   assert.equal(seen("u8"), 1);
+});
+
+test("the FO Team chart covers every stage that waits for the FO Team", () => {
+  const waiting = (Object.keys(currentlyWith) as (keyof typeof currentlyWith)[]).filter((s) => currentlyWith[s]?.startsWith("fo_"));
+  assert.deepEqual([...foStages].sort(), waiting.sort());
 });

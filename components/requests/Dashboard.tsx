@@ -7,14 +7,16 @@ import { Empty, Panel } from "@/components/ui/Panel";
 import { useI18n } from "@/lib/i18n";
 import { useApp } from "@/lib/session";
 import type { FoRequest } from "@/lib/types";
-import { awaitsAction, canView } from "@/lib/workflow";
+import { awaitsAction, canView, type FoStage } from "@/lib/workflow";
+import { FoTeamChart } from "./FoTeamChart";
 import { RequestTable } from "./RequestTable";
 import { StatTiles, type TileKey } from "./StatTiles";
 
 export function Dashboard() {
   const { t } = useI18n();
   const { me, db } = useApp();
-  const [tile, setTile] = useState<TileKey | null>(null);
+  // A tile, or a stage in the chart.
+  const [filter, setFilter] = useState<TileKey | FoStage | null>(null);
 
   const visible = db.requests.filter((r) => canView(r, me)).sort((a, b) => b.id.localeCompare(a.id));
   const groups: Record<TileKey, (r: FoRequest) => boolean> = {
@@ -24,7 +26,8 @@ export function Dashboard() {
     closed: (r) => r.status === "closed" || r.status === "rejected",
   };
   const count = (key: TileKey) => visible.filter(groups[key]).length;
-  const rows = tile ? visible.filter(groups[tile]) : visible;
+  const inFilter = (r: FoRequest) => !filter || (filter in groups ? groups[filter as TileKey](r) : r.status === filter);
+  const rows = visible.filter(inFilter);
 
   return (
     <>
@@ -35,19 +38,20 @@ export function Dashboard() {
           </ButtonLink>
         )}
       </PageHeader>
-      <StatTiles counts={{ awaiting: count("awaiting"), progress: count("progress"), returned: count("returned"), closed: count("closed") }} selected={tile} onSelect={setTile} />
+      <StatTiles counts={{ awaiting: count("awaiting"), progress: count("progress"), returned: count("returned"), closed: count("closed") }} selected={filter} onSelect={setFilter} />
+      <FoTeamChart requests={visible} selected={filter} onSelect={setFilter} />
       <Panel
         title={t("requests")}
         flush
         action={
-          tile && (
-            <Button small onClick={() => setTile(null)}>
+          filter && (
+            <Button small onClick={() => setFilter(null)}>
               {t("showAll")}
             </Button>
           )
         }
       >
-        {rows.length ? <RequestTable caption={t("requests")} rows={rows} /> : <Empty>{t(tile ? "noRequests" : "noRequestsYet")}</Empty>}
+        {rows.length ? <RequestTable caption={t("requests")} rows={rows} /> : <Empty>{t(filter ? "noRequests" : "noRequestsYet")}</Empty>}
       </Panel>
     </>
   );
